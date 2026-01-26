@@ -6,7 +6,7 @@ def write_file(working_directory, file_path, content):
         abs_working_dir = os.path.abspath(working_directory)
 
         target_file_path = os.path.join(abs_working_dir, file_path)
-        print(f"Target file path: {target_file_path}")
+        # print(f"Target file path: {target_file_path}")
 
         valid_file_path = os.path.commonpath([abs_working_dir, target_file_path]) == abs_working_dir
 
