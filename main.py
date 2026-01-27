@@ -3,6 +3,7 @@ from dotenv import load_dotenv
 from google import genai
 from google.genai import types
 from prompts import system_prompt
+from call_function import available_functions
 
 
 
@@ -33,6 +34,7 @@ def main():
         model=model_name,
         contents=messages,
         config=types.GenerateContentConfig(
+            tools = [available_functions],
             system_instruction=system_prompt,
             temperature=0)
         )
@@ -48,7 +50,13 @@ def main():
         print(f"Prompt tokens: {prompt_token_count}")
         print(f"Response tokens: {candidates_token_count}")
 
-    print(response.text)
+    function_calls = response.function_calls
+
+    if len(function_calls) > 0:
+        for function_call in function_calls:
+            print(f"Calling function: {function_call.name}({function_call.args})")
+    else:
+        print(response.text)
 
 
 if __name__ == "__main__":
