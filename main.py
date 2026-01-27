@@ -2,11 +2,16 @@ import os, argparse
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types
+from prompts import system_prompt
 
 
 
 def main():
+
+    model_name = "gemini-2.5-flash"
+
     load_dotenv()
+    api_key = os.environ.get("GEMINI_API_KEY")
     api_key = os.environ.get("GEMINI_API_KEY")
 
     if api_key == None:
@@ -25,8 +30,12 @@ def main():
 
     # print(messages)
     response = client.models.generate_content(
-        model="gemini-2.5-flash",
-        contents=messages)
+        model=model_name,
+        contents=messages,
+        config=types.GenerateContentConfig(
+            system_instruction=system_prompt,
+            temperature=0)
+        )
 
     if response.usage_metadata == None:
         raise RuntimeError("No usage metadata. Failed API request?")
