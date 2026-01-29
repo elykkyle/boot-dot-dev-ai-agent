@@ -3,7 +3,7 @@ from dotenv import load_dotenv
 from google import genai
 from google.genai import types
 from prompts import system_prompt
-from call_function import available_functions
+from call_function import available_functions, call_function
 
 
 
@@ -30,33 +30,47 @@ def main():
     messages = [types.Content(role="user", parts=[types.Part(text=user_prompt)])]
 
     # print(messages)
-    response = client.models.generate_content(
-        model=model_name,
-        contents=messages,
-        config=types.GenerateContentConfig(
-            tools = [available_functions],
-            system_instruction=system_prompt,
-            temperature=0)
-        )
 
-    if response.usage_metadata == None:
-        raise RuntimeError("No usage metadata. Failed API request?")
+    for _ in range(20):
+        response = client.models.generate_content(
+            model=model_name,
+            contents=messages,
+            config=types.GenerateContentConfig(
+                tools = [available_functions],
+                system_instruction=system_prompt,
+                temperature=0)
+            )
 
-    prompt_token_count = response.usage_metadata.prompt_token_count
-    candidates_token_count = response.usage_metadata.candidates_token_count
+        if response.usage_metadata == None:
+            raise RuntimeError("No usage metadata. Failed API request?")
 
-    if args.verbose:
-        print(f"User prompt: {user_prompt}")
-        print(f"Prompt tokens: {prompt_token_count}")
-        print(f"Response tokens: {candidates_token_count}")
+        prompt_token_count = response.usage_metadata.prompt_token_count
+        candidates_token_count = response.usage_metadata.candidates_token_count
 
-    function_calls = response.function_calls
+        if args.verbose:
+            print(f"User prompt: {user_prompt}")
+            print(f"Prompt tokens: {prompt_token_count}")
+            print(f"Response tokens: {candidates_token_count}")
 
-    if len(function_calls) > 0:
-        for function_call in function_calls:
-            print(f"Calling function: {function_call.name}({function_call.args})")
-    else:
-        print(response.text)
+        function_calls = response.function_calls
+
+        if len(function_calls) > 0:
+            for function_call in function_calls:
+                function_name = function_call.name
+                function_args = function_call.args
+                print(f"Function call: {function_call}")
+                print(f"Calling function: {function_name}({function_args})")
+                function_call_result = call_function(function_call)
+                if len(function_call_result.parts) == 0:
+                    raise Exception("empty function call result parts")
+                if function_call_result.parts[0].function_response == None:
+                    raise Exception("None function_response")
+                if function_call_result.parts[0].function_response.response == None:
+                    raise Exception("None function_response.response")
+                if args.verbose:
+                    print(f"-> {function_call_result.parts[0].function_response.response}")
+        else:
+            print(f"HERE!!!{response.text}")
 
 
 if __name__ == "__main__":
