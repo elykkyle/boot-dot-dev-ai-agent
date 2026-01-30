@@ -38,11 +38,17 @@ def main():
             config=types.GenerateContentConfig(
                 tools = [available_functions],
                 system_instruction=system_prompt,
-                temperature=0)
+                )
             )
 
         if response.usage_metadata == None:
             raise RuntimeError("No usage metadata. Failed API request?")
+
+        if response.candidates:
+            for candidate in response.candidates:
+                messages.append(candidate.content)
+
+
 
         prompt_token_count = response.usage_metadata.prompt_token_count
         candidates_token_count = response.usage_metadata.candidates_token_count
@@ -54,23 +60,32 @@ def main():
 
         function_calls = response.function_calls
 
-        if len(function_calls) > 0:
+        # messages.append(types.Content(role="user", parts=function_calls))
+
+        function_responses = []
+
+        if function_calls != None:
             for function_call in function_calls:
                 function_name = function_call.name
                 function_args = function_call.args
                 print(f"Function call: {function_call}")
                 print(f"Calling function: {function_name}({function_args})")
                 function_call_result = call_function(function_call)
+                print(f"FUNCTION CALL RESULT: {function_call_result}")
                 if len(function_call_result.parts) == 0:
                     raise Exception("empty function call result parts")
                 if function_call_result.parts[0].function_response == None:
                     raise Exception("None function_response")
                 if function_call_result.parts[0].function_response.response == None:
                     raise Exception("None function_response.response")
+                function_responses.append(function_call_result.parts[0])
                 if args.verbose:
                     print(f"-> {function_call_result.parts[0].function_response.response}")
         else:
-            print(f"HERE!!!{response.text}")
+            print(f"The end: {response.text}")
+            break
+
+        messages.append(types.Content(role="user", parts=function_responses))
 
 
 if __name__ == "__main__":
